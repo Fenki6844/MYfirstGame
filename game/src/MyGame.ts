@@ -1,53 +1,65 @@
-// MyGame - Example implementation of Game interface
-
 import { Game, GameFramework } from "./index.js";
 
-// start using objects
-class MyGame extends Game {
-    private vx: number = 100;
-    private vy: number = 100;
-    private x: number = 0;
-    private y: number = 0;
-    
-    private vx2: number = 400;
-    private vy2: number = 300;
-    private x2: number = 100;
-    private y2: number = 0;
-    init(): void {
+const CANVAS_WIDTH = 800;
+const CANVAS_HEIGHT = 600;
+const SIZE = 50;
 
+class Rectangle {
+    public x: number;
+    public y: number;
+    public vx: number;
+    public vy: number;
+    private color: string;
+
+    public constructor(x: number, y: number, vx: number, vy: number, color: string) {
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.color = color;
     }
-    
 
-    update(deltaTime: number): void {
+    public update(deltaTime: number): void {
         this.x += this.vx * deltaTime;
         this.y += this.vy * deltaTime;
 
-        if (this.x <= 0 || this.x + 50 >= 800) this.vx = -this.vx;
-        if (this.y <= 0 || this.y + 50 >= 600) this.vy = -this.vy;
+        // An den Wänden abprallen
+        if (this.x <= 0 || this.x + SIZE >= CANVAS_WIDTH) this.vx = -this.vx;
+        if (this.y <= 0 || this.y + SIZE >= CANVAS_HEIGHT) this.vy = -this.vy;
+    }
 
-        this.x2 += this.vx2 * deltaTime;
-        this.y2 += this.vy2 * deltaTime;
+    public collidesWith(other: Rectangle): boolean {
+        return Math.abs(this.x - other.x) < SIZE && Math.abs(this.y - other.y) < SIZE;
+    }
 
-        if (this.x2 <= 0 || this.x2 + 50 >= 800) this.vx2 = -this.vx2;
-        if (this.y2 <= 0 || this.y2 + 50 >= 600) this.vy2 = -this.vy2;
+    public render(ctx: CanvasRenderingContext2D): void {
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, SIZE, SIZE);
+    }
+}
 
-        if (Math.abs(this.x - this.x2) < 50 && Math.abs(this.y - this.y2) < 50) {
-            [this.vx, this.vx2] = [this.vx2, this.vx];
-            [this.vy, this.vy2] = [this.vy2, this.vy];
+class MyGame extends Game {
+    private a: Rectangle = new Rectangle(0, 0, 100, 100, "red");
+    private b: Rectangle = new Rectangle(400, 300, -150, 120, "blue");
+
+    init(): void { }
+
+    update(deltaTime: number): void {
+        this.a.update(deltaTime);
+        this.b.update(deltaTime);
+
+        if (this.a.collidesWith(this.b)) {
+            [this.a.vx, this.b.vx] = [this.b.vx, this.a.vx];
+            [this.a.vy, this.b.vy] = [this.b.vy, this.a.vy];
         }
     }
 
     render(ctx: CanvasRenderingContext2D): void {
-       // ctx.clearRect(0, 0, 800, 600); // Clear the canvas
-        ctx.fillStyle = "green";
-        ctx.fillRect(this.x, this.y, 50, 50); // Draw a rectangle at the current position
-
-        ctx.fillStyle = "blue";
-        ctx.fillRect(this.x2, this.y2, 50, 50); // Draw a rectangle at the current position
+        this.a.render(ctx);
+        this.b.render(ctx);
     }
 }
 
 const game = new MyGame();
-const framework = new GameFramework(game, 800, 600, "canvas");
+const framework = new GameFramework(game, CANVAS_WIDTH, CANVAS_HEIGHT, "canvas");
 framework.start();
-console.log("test");
